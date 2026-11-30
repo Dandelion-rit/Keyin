@@ -1,0 +1,17 @@
+{
+  "name": "keyin-local",
+  "plugins": [
+    {
+      "name": "keyin",
+      "source": {
+        "source": "local",
+        "path": "./plugin/keyin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

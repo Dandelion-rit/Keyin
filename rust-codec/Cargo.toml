@@ -1,0 +1,12 @@
+[package]
+name = "keyin-codec"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+description = "Stateless Keyin v3 mark encoder and decoder"
+
+[dependencies]
+bigdecimal = "0.4"
+serde_json = { version = "1", features = ["float_roundtrip", "raw_value"] }
+unicode-general-category = "1.1"

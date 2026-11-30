@@ -1,0 +1,50 @@
+"""Regression checks for the minimal plugin's ADR input boundary."""
+import importlib.util
+import json
+from pathlib import Path
+import subprocess
+import sys
+import unittest
+import unicodedata
+
+SOURCE = Path(__file__).resolve().parents[1] / "plugin/keyin/skills/keyin/scripts/codec.py"
+spec = importlib.util.spec_from_file_location("plugin_codec", SOURCE)
+codec = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(codec)
+
+
+class PluginCodecTests(unittest.TestCase):
+    def test_legacy_mark_accepts_reordered_combining_marks(self):
+        raw, _ = codec.pack(codec.DEFAULT)
+        legacy = codec.LEGACY_SKELETON + "".join(codec.vs_for(b) for b in raw)
+        reordered = legacy[0] + "".join(reversed(legacy[1:8])) + legacy[8:]
+        for mark in (legacy, unicodedata.normalize("NFC", legacy), reordered):
+            with self.subTest(mark=repr(mark[:8])):
+                self.assertEqual(codec.read_mark(mark)["_codec"]["bytes_hex"], raw.hex())
+        duplicate = legacy[:1] + legacy[1] + legacy[1:7] + legacy[8:]
+        with self.assertRaises(ValueError):
+            codec.read_mark(duplicate)
+
+    def test_adrenaline_accepts_only_binary_values(self):
+        for value in (0, 1, 0.0, 1.0, False, True):
+            with self.subTest(valid=value):
+                mark, _ = codec.encode_mark(dict(codec.DEFAULT, adrenaline=value))
+                self.assertEqual(codec.read_mark(mark)["adrenaline"], int(value))
+        for value in ("0", "1", 2, -1, None, [], {}, float("nan"), float("inf")):
+            with self.subTest(invalid=repr(value)):
+                with self.assertRaises(ValueError):
+                    codec.encode_mark(dict(codec.DEFAULT, adrenaline=value))
+
+    def test_cli_rejects_string_zero_without_emitting_a_mark(self):
+        result = subprocess.run(
+            [sys.executable, "-B", str(SOURCE), "encode"],
+            input=json.dumps(dict(codec.DEFAULT, adrenaline="0")),
+            text=True, capture_output=True, check=False,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("adrenaline", result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

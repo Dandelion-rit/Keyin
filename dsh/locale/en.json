@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Keyin / Shell Mark",
+    "description": "Injects the Keyin per-turn background rules into every model step as a system-prompt section."
+  }
+}

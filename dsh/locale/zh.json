@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Keyin / 壳印",
+    "description": "把 Keyin 的每轮背景规则作为常驻系统提示段注入每一步模型请求。"
+  }
+}

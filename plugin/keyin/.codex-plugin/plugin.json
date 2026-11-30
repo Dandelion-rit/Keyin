@@ -1,0 +1,19 @@
+{
+  "name": "keyin",
+  "version": "0.2.2",
+  "description": "简短背景规则与96位壳印编解码，接入Codex每轮触发和可选小时行动机会。",
+  "author": {
+    "name": "Dandelion-rit"
+  },
+  "license": "MIT",
+  "skills": "./skills",
+  "hooks": "./hooks/hooks.json",
+  "interface": {
+    "displayName": "Keyin / 壳印",
+    "shortDescription": "轻量背景状态与自然交互",
+    "developerName": "Dandelion-rit",
+    "capabilities": [],
+    "longDescription": "简短背景规则与96位壳印编解码，接入Codex每轮触发和可选小时行动机会。",
+    "category": "Productivity"
+  }
+}

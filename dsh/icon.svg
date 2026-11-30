@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="keyin-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#101a2b"/>
+      <stop offset="1" stop-color="#05080f"/>
+    </linearGradient>
+    <linearGradient id="keyin-ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffb35c"/>
+      <stop offset="1" stop-color="#f28c28"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="54" fill="url(#keyin-bg)"/>
+  <rect x="9" y="9" width="238" height="238" rx="53" fill="none" stroke="rgba(125,165,255,0.33)" stroke-width="2"/>
+  <circle cx="128" cy="128" r="78" fill="none" stroke="url(#keyin-ring)" stroke-width="7"/>
+  <circle cx="128" cy="128" r="64" fill="none" stroke="rgba(157,184,255,0.35)" stroke-width="1.5" stroke-dasharray="3 8"/>
+  <g stroke="#f28c28" stroke-width="6" stroke-linecap="round">
+    <path d="M128 34 v14"/>
+    <path d="M128 208 v14"/>
+    <path d="M34 128 h14"/>
+    <path d="M208 128 h14"/>
+    <path d="M62 62 l10 10"/>
+    <path d="M184 184 l10 10"/>
+    <path d="M194 62 l-10 10"/>
+    <path d="M72 184 l-10 10"/>
+  </g>
+  <circle cx="128" cy="128" r="42" fill="none" stroke="#e8eefc" stroke-width="4"/>
+  <circle cx="128" cy="128" r="16" fill="#e8eefc"/>
+  <circle cx="128" cy="128" r="7" fill="#2f6bff"/>
+  <g fill="rgba(157,184,255,0.55)">
+    <circle cx="128" cy="70" r="4"/>
+    <circle cx="173" cy="90" r="3"/>
+    <circle cx="186" cy="128" r="4"/>
+    <circle cx="173" cy="166" r="3"/>
+    <circle cx="128" cy="186" r="4"/>
+    <circle cx="83" cy="166" r="3"/>
+    <circle cx="70" cy="128" r="4"/>
+    <circle cx="83" cy="90" r="3"/>
+  </g>
+</svg>

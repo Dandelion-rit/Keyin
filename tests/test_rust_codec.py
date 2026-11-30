@@ -1,0 +1,173 @@
+"""Compare the shipped Python and Rust CLIs through UTF-8 stdin/stdout."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+PYTHON_CLI = [sys.executable, "-B", str(ROOT / "plugin/keyin/skills/keyin/scripts/codec.py")]
+DEMO_HEX = "715308504a44bd08154a7929"
+LEGACY_VECTORS = (
+    ("715308104a44bd08154a7680", 1.0),
+    ("715308504a44bd08154a76a0", 3.0),
+    ("715308904a44bd08154a76c0", 5.0),
+    ("715308d04a44bd08154a76e0", 8.0),
+)
+
+
+def rust_binary():
+    specified = os.environ.get("KEYIN_CODEC_BIN")
+    if specified:
+        path = Path(specified).resolve()
+        if not path.is_file():
+            raise FileNotFoundError(f"KEYIN_CODEC_BIN points to a missing executable: {path}")
+        return path
+    name = "keyin-codec.exe" if os.name == "nt" else "keyin-codec"
+    for profile in ("release", "debug"):
+        path = ROOT / "rust-codec" / "target" / profile / name
+        if path.is_file():
+            return path
+    message = "Build rust-codec or set KEYIN_CODEC_BIN to run the Python/Rust parity tests."
+    if __name__ == "__main__":
+        raise FileNotFoundError(message)
+    raise unittest.SkipTest(message)
+
+
+def invoke(command, args, body=""):
+    return subprocess.run(
+        [*command, *args], input=body, capture_output=True,
+        encoding="utf-8", timeout=20, check=False,
+    )
+
+
+def selectors(wire_hex):
+    return "".join(chr(0xFE00 + b if b < 16 else 0xE0100 + b - 16)
+                   for b in bytes.fromhex(wire_hex))
+
+
+class RustCodecParityTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.rust_cli = [str(rust_binary())]
+        result = invoke(PYTHON_CLI, ["demo"])
+        result.check_returncode()
+        cls.defaults = json.loads(result.stdout)["values"]
+
+    def outputs(self, args, body=""):
+        values = []
+        for cli in (PYTHON_CLI, self.rust_cli):
+            result = invoke(cli, args, body)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            values.append(json.loads(result.stdout))
+        self.assertEqual(values[0], values[1])
+        return values[1]
+
+    def rejects(self, args, body=""):
+        for cli in (PYTHON_CLI, self.rust_cli):
+            result = invoke(cli, args, body)
+            self.assertNotEqual(result.returncode, 0, f"{cli[0]} unexpectedly accepted {args}")
+            self.assertEqual(result.stdout, "")
+            self.assertTrue(result.stderr.strip())
+
+    def encode(self, fields, *flags):
+        return self.outputs(["encode", *flags], json.dumps({**self.defaults, **fields}))
+
+    def test_demo_matches_golden_and_decodes_in_both_programs(self):
+        demo = self.outputs(["demo"])
+        self.assertEqual(demo["mark"], "❖" + selectors(DEMO_HEX))
+        self.assertEqual(self.outputs(["decode"], demo["mark"]), demo["decoded"])
+
+    def test_decimal_rounding_bounds_and_scalar_types(self):
+        cases = (
+            ({"blood_glucose": 3.3, "melatonin": "0.0225", "oxytocin": 0.3},
+             {"blood_glucose": 3.4, "melatonin": 0.025, "oxytocin": 0.4}),
+            ({"blood_glucose": "3.2999999999999999", "oxytocin": "3e-1"},
+             {"blood_glucose": 3.2, "oxytocin": 0.4}),
+            ({"heart_rate": -100, "da": 9999, "spo2": 1, "uric_acid": 10000},
+             {"heart_rate": 40, "da": 62, "spo2": 93, "uric_acid": 835}),
+            ({"adrenaline": True, "social": 2.0, "task": False, "extra": "ignored"},
+             {"adrenaline": 1, "social": 2, "task": 0}),
+        )
+        for fields, expected in cases:
+            with self.subTest(fields=fields):
+                record = self.encode(fields)
+                self.assertEqual({k: record["values"][k] for k in expected}, expected)
+                for field in ("adrenaline", "social", "task"):
+                    self.assertIs(type(record["values"][field]), int)
+
+    def test_status_covers_and_priority(self):
+        cases = (
+            ({"serotonin": 100, "adrenaline": True}, "💧"),
+            ({"ne": 280, "adrenaline": 1}, "⚡⚡"),
+            ({"ne": 260, "cortisol": 7}, "⚡"),
+            ({"cortisol": 5, "sleep": 3}, "⇊"),
+            ({"sleep": 3, "da": 40}, "☾"),
+            ({"da": 40, "task": 4}, "☀"),
+            ({"task": 4, "intimacy": 4}, "⚙"),
+            ({"oxytocin": 6.2}, "♕"),
+            ({"social": 3, "ne": 200}, "♪"),
+            ({"ne": 200}, "✿"),
+        )
+        for fields, symbol in cases:
+            with self.subTest(fields=fields):
+                self.assertEqual(self.encode(fields)["mark"][:-12], symbol)
+
+    def test_overdrive_requires_reason_and_cross_decodes(self):
+        for need, symbol in (("sleep", "☾🚨"), ("intimacy", "💕"), ("food", "🍽"),
+                             ("explore", "🧭"), ("social", "♕✦"), ("task", "⚙⇈")):
+            with self.subTest(need=need):
+                record = self.encode({need: 7}, "--overdrive", need, "--reason", "  テスト ✓  ")
+                self.assertEqual(record["overdrive_reason"], "テスト ✓")
+                self.assertEqual(record["mark"][:-12], symbol)
+                self.assertEqual(self.outputs(["decode"], record["mark"]), record["decoded"])
+                self.assertEqual(record["decoded"]["_codec"]["overdrive"], "unverified")
+
+    def test_legacy_levels_migrate_to_extended_marks(self):
+        # The old cover permits reordered combining marks. EXT=0 uses four discrete OXY values.
+        cover = "〄" + "\u20d3\u0336\u0304\u0305\u030c\u0326\u0329"[::-1]
+        for wire_hex, oxy in LEGACY_VECTORS:
+            with self.subTest(wire_hex=wire_hex):
+                decoded = self.outputs(["decode"], f"旧印 {cover}{selectors(wire_hex)}\n")
+                self.assertIs(decoded["_codec"]["legacy"], True)
+                self.assertEqual(decoded["oxytocin"], oxy)
+                migrated = self.encode(decoded)["decoded"]
+                self.assertIs(migrated["_codec"]["extended"], True)
+                self.assertEqual(migrated["oxytocin"], oxy)
+
+    def test_latest_valid_mark_in_surrounding_text(self):
+        first = "◙" + selectors(DEMO_HEX)
+        last = self.encode({"social": 3})
+        broken = last["mark"] + "\ufe00"
+        text = f"先前 {first}\n🖼️ {last['mark']}\r\n壊れた印 {broken}"
+        self.assertEqual(self.outputs(["decode"], text), last["decoded"])
+
+    def test_corrupt_truncated_or_overlong_payload_is_rejected(self):
+        mark = "❖" + selectors(DEMO_HEX)
+        bad = (
+            mark[:-1], mark + "\ufe00", "just text 🖼️", "❖" + selectors("70" + DEMO_HEX[2:]),
+            "◙" + selectors(LEGACY_VECTORS[0][0][:-2] + "82"),
+        )
+        for text in bad:
+            with self.subTest(text=ascii(text)):
+                self.rejects(["decode"], text)
+
+    def test_invalid_input_and_flag_combinations(self):
+        for fields in ({"adrenaline": "1"}, {"social": 3.5}, {"task": 7},
+                       {"sleep": 8}, {"da": "Infinity"}):
+            with self.subTest(fields=fields):
+                self.rejects(["encode"], json.dumps({**self.defaults, **fields}))
+        for body in ("{}", "[]", "{broken"):
+            self.rejects(["encode"], body)
+        for cmd in (["encode", "--overdrive", "task"], ["encode", "--reason", "only"],
+                    ["encode", "--overdrive", "task", "--reason", " "],
+                    ["encode", "--overdrive", "task", "--reason", "no level 7"],
+                    ["demo", "--overdrive", "task", "--reason", "only applies to encode"]):
+            with self.subTest(args=cmd):
+                self.rejects(cmd, json.dumps(self.defaults))
+
+
+if __name__ == "__main__":
+    unittest.main()

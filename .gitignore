@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+keyin-state.json
+*.state.json
+local-private/
+*.log
+.DS_Store
+.env
+.env.*
+/rust-codec/target/

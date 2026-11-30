@@ -1,0 +1,28 @@
+{
+  "name": "dsh-plugin-keyin",
+  "version": "0.2.3",
+  "private": true,
+  "description": "Keyin / 壳印: DSH adaptation with a built-in skill and per-turn state rules.",
+  "author": "Dandelion-rit",
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml", "skills",
+    "locale/*.json",
+    "icon.svg",
+    "LICENSE",
+    "README.md",
+    "UPSTREAM.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "license": "MIT"
+}

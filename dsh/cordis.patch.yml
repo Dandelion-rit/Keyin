@@ -1,0 +1,5 @@
+# Keyin / 壳印 —— DSH 适配版
+# 把 Codex 插件 keyin 的每轮规则注册为 DSH 的常驻系统提示段。
+- insert:
+    - id: keyin
+      name: dsh-plugin-keyin
