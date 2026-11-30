@@ -17,7 +17,7 @@ Keyin / 壳印 的 **DSH 适配版**（基于上游 0.1.7，作者 **Dandelion-r
 
 ```text
 请帮我安装 Keyin / 壳印（DeepSeek Harness 版）：
-1. git clone https://github.com/Dandelion-rit/Keyin-Open
+1. git clone https://github.com/Dandelion-rit/Keyin
 2. 在 DSH 插件页安装仓库里的 dsh/ 目录（或 plugin_manager install_bundle <仓库路径>/dsh）。
 3. 确认插件页出现「Keyin / 壳印」；在对话里发「展开」可检查 HUD。
 技能已随插件内置，无需单独安装；需要改规则时再把 dsh/skills/keyin/ 复制到 ~/.dsh/skills/keyin/。

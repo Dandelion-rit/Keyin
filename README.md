@@ -12,7 +12,7 @@ Keyin 不是好感度游戏，也不是待办追踪器。它通过**模拟内分
 
 ## Rust 小工具
 
-`keyin-codec` 是 Codex 与 DSH 共用的壳印编解码器，读写 UTF-8，沿用 v3 的 12 字节格式。Windows x64 用户可以从 [GitHub Releases](https://github.com/Dandelion-rit/Keyin-Open/releases) 下载压缩包，核对随版本提供的 SHA-256 后解压，在该目录运行 `.\keyin-codec.exe demo`。要让插件也能找到它，请把可执行文件所在的目录加入用户 PATH，并重开宿主。
+`keyin-codec` 是 Codex 与 DSH 共用的壳印编解码器，读写 UTF-8，沿用 v3 的 12 字节格式。Windows x64 用户可以从 [GitHub Releases](https://github.com/Dandelion-rit/Keyin/releases) 下载压缩包，核对随版本提供的 SHA-256 后解压，在该目录运行 `.\keyin-codec.exe demo`。要让插件也能找到它，请把可执行文件所在的目录加入用户 PATH，并重开宿主。
 
 装有 Rust 的用户可以从本仓库根目录执行：
 
@@ -105,7 +105,7 @@ python keyin/scripts/keyin.py tick --state ./local-private/keyin-state.json --ru
 - [ ] 在实际 ChatGPT 定时任务或其他目标宿主上，验证「无通知」行为及状态持久化
 - [ ] 在至少两种 Agent 宿主中运行真实任务，比较同一模型的状态承接与行为一致性
 - [ ] 验证安装位置、跨窗口恢复、Unicode字符搬运和复制后的数据是否可靠
-- [x] 核对公开仓 Dandelion-rit/Keyin-Open 的首发快照，仅纳入源码、文档、许可证和测试。
+- [x] 核对公开仓 Dandelion-rit/Keyin 的首发快照，仅纳入源码、文档、许可证和测试。
 
 ## 安全与范围
 

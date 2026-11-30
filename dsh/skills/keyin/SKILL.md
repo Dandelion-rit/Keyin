@@ -48,4 +48,4 @@ description: 壳印的轻量背景状态、自然交互与96位转印；也用�
 
 ---
 
-移植说明：本技能与 `dsh-plugin-keyin` 改编自 Dandelion-rit 的 Codex 插件 `keyin` v0.1.7（MIT）。Codex 的 `.codex-plugin` 格式与 `UserPromptSubmit` 钩子 DSH 无法直接加载，因此拆成「DSH 技能 + 系统提示段插件」两部分；`<!-- turn -->` 规则与编解码脚本保持原样。原始插件与许可证见 [上游来源说明](https://github.com/Dandelion-rit/Keyin-Open/blob/main/dsh/UPSTREAM.md)。
+移植说明：本技能与 `dsh-plugin-keyin` 改编自 Dandelion-rit 的 Codex 插件 `keyin` v0.1.7（MIT）。Codex 的 `.codex-plugin` 格式与 `UserPromptSubmit` 钩子 DSH 无法直接加载，因此拆成「DSH 技能 + 系统提示段插件」两部分；`<!-- turn -->` 规则与编解码脚本保持原样。原始插件与许可证见 [上游来源说明](https://github.com/Dandelion-rit/Keyin/blob/main/dsh/UPSTREAM.md)。
