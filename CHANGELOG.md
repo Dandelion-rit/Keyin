@@ -1,5 +1,10 @@
 # Changelog
 
+## keyin-codec 0.1.1 · Codex 与 DSH 插件 0.2.4
+
+- ⇊ 需要当轮明确重压且量化后 COR 达到 8.0。持续重压时以 6.5 为保持下限，缓和即退出。原有特殊状态优先级与 v3 载荷不变。
+- 新增 `resume`，只读取一条可信正式回复的首行。保留 `decode` 检索指定旧印。来源由调用方筛选。
+
 ## keyin-codec 0.1.0 · Codex 插件 0.2.2 · DSH 插件 0.2.3
 
 - 发布独立 Rust 工具 `keyin-codec`。它支持轻量插件的 `demo`、`encode` 和 `decode`，包括有原因的 Overdrive 与旧 v3 壳印读取。

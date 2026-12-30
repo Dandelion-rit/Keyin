@@ -123,7 +123,10 @@ pub fn parse_state_json(text: &str) -> Result<Value> {
     for (name, raw) in fields {
         if HORMONES.iter().chain(&VITALS).any(|s| s.name == name)
             || NEEDS.contains(&name.as_str())
-            || matches!(name.as_str(), "oxytocin" | "melatonin" | "adrenaline")
+            || matches!(
+                name.as_str(),
+                "oxytocin" | "melatonin" | "adrenaline" | "pressure" | "previous_mark"
+            )
         {
             let value = serde_json::from_str(raw.get()).map_err(|e| format!("{name}: {e}"))?;
             state.insert(name, value);
@@ -291,7 +294,7 @@ impl State {
         Ok((state, legacy, checksum))
     }
 
-    fn cover(&self) -> &'static str {
+    fn cover(&self, context: &Value) -> &'static str {
         let [food, sleep, explore, social, task, intimacy] = self.needs;
         // Compare normalized wire codes; each threshold is exactly representable.
         let [da, ne, serotonin, cortisol] = self.hormones;
@@ -322,7 +325,11 @@ impl State {
         if self.adr == 1 || ne >= 26 {
             return "⚡";
         }
-        if cortisol >= 10 {
+        // COR steps are 0.5. The current judgement is never inferred from the previous cover.
+        if context["pressure"] == true
+            && cortisol >= 13
+            && (cortisol >= 16 || was_under_pressure(&context["previous_mark"]))
+        {
             return "⇊";
         }
         if self.mel >= 8 || sleep >= 3 {
@@ -370,7 +377,7 @@ fn from_selector(c: char) -> Option<u8> {
 pub fn encode(input: &Value, overdrive: Option<&str>) -> Result<Value> {
     let state = State::parse(input, overdrive)?;
     let payload = state.pack();
-    let mut mark = state.cover().to_owned();
+    let mut mark = state.cover(input).to_owned();
     mark.extend(payload.into_iter().map(selector));
     // Decode through the same full text reader users invoke, including the visible cover.
     let decoded = decode(&mark)?;
@@ -423,25 +430,64 @@ fn after_combining<'a>(start: &'a str, spec: &[char]) -> Result<&'a str> {
     Ok(tail)
 }
 
+fn was_under_pressure(mark: &Value) -> bool {
+    mark.as_str()
+        .and_then(|m| m.strip_prefix('⇊'))
+        .filter(|s| s.chars().count() == 12)
+        .and_then(|s| payload(s).ok())
+        .and_then(|v| v["cortisol"].as_f64())
+        .is_some_and(|cor| cor >= 6.5)
+}
+
+/// The caller selects one trusted final reply. Never search its body for a fallback.
+pub fn resume(text: &str) -> Result<Value> {
+    let header = text.split('\n').next().unwrap_or_default().trim();
+    let mark = header
+        .split_whitespace()
+        .next_back()
+        .ok_or("missing Keyin header")?;
+    let face = header[..header.len() - mark.len()].trim();
+    if face.starts_with(char::is_alphanumeric)
+        || face.starts_with(['>', '》', '\u{60}', '「', '“', '"', '\''])
+        || face.chars().filter(|&c| from_selector(c).is_some()).count() >= 12
+    {
+        return Err("not a Keyin header".into());
+    }
+    let mut result = decode_at(mark, true)?;
+    result["previous_mark"] = json!(mark);
+    Ok(result)
+}
+
+fn decode_at(start: &str, isolated: bool) -> Result<Value> {
+    let c = start.chars().next().ok_or("no core symbol")?;
+    let after_first = &start[c.len_utf8()..];
+    let tail = match c {
+        '●' => after_combining(after_first, HISTORIC_DOT),
+        '〄' => after_combining(after_first, HISTORIC_SYMBOL),
+        '◙' | '💕' | '🍽' | '🧭' => Ok(after_first),
+        c if SINGLE.contains(c) => Ok(DOUBLE
+            .iter()
+            .find_map(|s| start.strip_prefix(s))
+            .or_else(|| after_first.strip_prefix('⚡'))
+            .unwrap_or(after_first)),
+        _ => return Err("no core symbol".into()),
+    }?;
+    if isolated && tail.chars().count() != 12 {
+        return Err("invalid header length".into());
+    }
+    payload(tail)
+}
+
 pub fn decode(text: &str) -> Result<Value> {
     let mut last_error = String::from("no core symbol");
     // Search from the end. An invalid later mark does not hide an earlier valid one.
     let mut had_error = false;
     for (index, c) in text.char_indices().rev() {
+        if !SINGLE.contains(c) && !"●〄◙💕🍽🧭".contains(c) {
+            continue;
+        }
         let start = &text[index..];
-        let after_first = &start[c.len_utf8()..];
-        let tail = match c {
-            '●' => after_combining(after_first, HISTORIC_DOT),
-            '〄' => after_combining(after_first, HISTORIC_SYMBOL),
-            '◙' | '💕' | '🍽' | '🧭' => Ok(after_first),
-            c if SINGLE.contains(c) => Ok(DOUBLE
-                .iter()
-                .find_map(|s| start.strip_prefix(s))
-                .or_else(|| after_first.strip_prefix('⚡'))
-                .unwrap_or(after_first)),
-            _ => continue,
-        };
-        match tail.and_then(payload) {
+        match decode_at(start, false) {
             Ok(v) => return Ok(v),
             Err(e) if !had_error => {
                 last_error = e;
