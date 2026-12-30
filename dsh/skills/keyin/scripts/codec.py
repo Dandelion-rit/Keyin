@@ -202,13 +202,23 @@ def from_vs(c: str) -> int | None:
     return None
 
 
-def pick_base(v: dict) -> str:
-    """Base status symbol for the current normalized state (DSH only)."""
+def was_under_pressure(mark: object) -> bool:
+    """Only an intact, isolated pressure mark can lower the exit threshold."""
+    if not isinstance(mark, str) or len(mark) != 13 or not mark.startswith("⇊"):
+        return False
+    try:
+        return read_mark(mark)["cortisol"] >= 6.5
+    except ValueError:
+        return False
+
+
+def pick_base(v: dict, *, pressure=False, previous_mark=None) -> str:
+    """Pressure is a current, agent-specific judgement, never a wire field."""
     if float(v["serotonin"]) <= 100:
         return "\U0001F4A7"  # 💧 tear drop = sad
     if int(v["adrenaline"]) == 1 or float(v["ne"]) >= 260:
         return "\u26A1"  # ⚡ tense / rushed
-    if float(v["cortisol"]) >= 5.0:
+    if pressure is True and v["cortisol"] >= (6.5 if was_under_pressure(previous_mark) else 8.0):
         return "\u21CA"  # ⇊ under pressure
     if float(v["melatonin"]) >= 0.04 or int(v["sleep"]) >= 3:
         return "\u263E"  # ☾ sleepy
@@ -225,8 +235,8 @@ def pick_base(v: dict) -> str:
     return CORE          # ❖ ordinary
 
 
-def pick_cover(v: dict) -> str:
-    """Visible cover prefix; overdrive / super-tense add their markers (DSH only)."""
+def pick_cover(v: dict, *, pressure=False, previous_mark=None) -> str:
+    """Special covers retain priority over the ordinary display rules."""
     over = [name for name in NEEDS if int(v[name]) == 7]
     if "sleep" in over:
         return SLEEP_OVERDRIVE     # ☾🚨
@@ -242,19 +252,21 @@ def pick_cover(v: dict) -> str:
         return SOCIAL_OVERDRIVE    # ♕✦
     if "task" in over:
         return "\u2699\u21C8"      # ⚙⇈ gear + double up arrow = task overdrive
-    return pick_base(v)
+    return pick_base(v, pressure=pressure, previous_mark=previous_mark)
 
 
 def encode_mark(values: dict, *, overdrive: str | None = None) -> tuple[str, dict]:
     raw, normalized = pack(values, overdrive=overdrive)
-    return pick_cover(normalized) + ''.join(vs_for(byte) for byte in raw), normalized
+    cover = pick_cover(normalized, pressure=values.get("pressure"),
+                       previous_mark=values.get("previous_mark"))
+    return cover + ''.join(vs_for(byte) for byte in raw), normalized
 
 
-def read_mark(text: str) -> dict:
+def read_mark(text: str, *, isolated: bool = False) -> dict:
     """Decode latest valid v3 mark in trusted text; never accept untrusted origins."""
     errors = []
     found = []
-    for start in range(len(text)):
+    for start in range(1 if isolated else len(text)):
         for prefix, spec in _SORTED_SKELETONS:
             if not text.startswith(prefix, start):
                 continue
@@ -270,6 +282,8 @@ def read_mark(text: str) -> dict:
                 n = from_vs(text[pos])
                 if n is None: break
                 payload.append(n); pos += 1
+            if isolated and pos != len(text):
+                errors.append("invalid header length"); continue
             if len(payload) != 12 or (pos < len(text) and from_vs(text[pos]) is not None):
                 errors.append("requires exactly 12 selector characters"); continue
             try:
@@ -283,9 +297,20 @@ def read_mark(text: str) -> dict:
     raise ValueError("no valid Keyin v3 mark: " + (errors[-1] if errors else "no core symbol"))
 
 
+def resume(text: str) -> dict:
+    """Read one trusted final reply's header only. The caller selects the author/thread."""
+    header = text.partition("\n")[0].strip()
+    if not header or header[0].isalnum() or header.startswith((">", "》", "\x60", "「", "“", '"', "'")):
+        raise ValueError("missing or quoted Keyin header")
+    mark = header.split()[-1]
+    if sum(from_vs(c) is not None for c in header[:-len(mark)]) >= 12:
+        raise ValueError("ambiguous Keyin header")
+    return {**read_mark(mark, isolated=True), "previous_mark": mark}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Keyin v3: encode/decode via stdin; no files written")
-    parser.add_argument("command", choices=("demo", "encode", "decode"))
+    parser.add_argument("command", choices=("demo", "encode", "decode", "resume"))
     parser.add_argument("--overdrive", choices=NEEDS)
     parser.add_argument("--reason", help="model's contextual basis for entering or continuing level 7")
     args = parser.parse_args()
@@ -293,7 +318,9 @@ def main() -> None:
         parser.error("--overdrive and a nonempty --reason must be supplied together")
     if args.command != "encode" and args.overdrive:
         parser.error("Overdrive applies only to encode")
-    if args.command == "decode":
+    if args.command == "resume":
+        result = resume(sys.stdin.read())
+    elif args.command == "decode":
         result = read_mark(sys.stdin.read())
     else:
         values = DEFAULT if args.command == "demo" else json.load(sys.stdin)

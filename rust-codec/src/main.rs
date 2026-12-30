@@ -1,10 +1,10 @@
-use keyin_codec::{decode, demo, encode, parse_state_json, NEEDS};
+use keyin_codec::{decode, demo, encode, parse_state_json, resume, NEEDS};
 use serde_json::Value;
 use std::env;
 use std::io::{self, Read, Write};
 use std::process::ExitCode;
 
-const USAGE: &str = "Usage: keyin-codec <demo|encode|decode> [--overdrive NEED --reason TEXT]\n\nUse UTF-8 standard input for state JSON (encode) or trusted mark text (decode).\nAll commands print JSON to standard output. The codec does not write files.";
+const USAGE: &str = "Usage: keyin-codec <demo|encode|decode|resume> [--overdrive NEED --reason TEXT]\n\nUse UTF-8 stdin for state JSON (encode), mark text (decode) or one trusted final reply header (resume).\nAll commands print JSON to standard output. The codec does not write files.";
 
 struct Args {
     command: String,
@@ -49,12 +49,12 @@ fn arguments() -> Result<Option<Args>, String> {
                 continue;
             }
         }
-        if command.is_some() || !matches!(arg.as_str(), "demo" | "encode" | "decode") {
+        if command.is_some() || !matches!(arg.as_str(), "demo" | "encode" | "decode" | "resume") {
             return Err(format!("unexpected argument: {arg}"));
         }
         command = Some(arg);
     }
-    let command = command.ok_or("supply one of demo, encode, or decode")?;
+    let command = command.ok_or("supply one of demo, encode, decode or resume")?;
     let reason = reason.filter(|s| !s.is_empty());
     if overdrive.is_some() != reason.is_some() {
         return Err("--overdrive and a nonempty --reason must be supplied together".into());
@@ -80,6 +80,7 @@ fn stdin_text() -> Result<String, String> {
 fn run(args: &Args) -> Result<Value, String> {
     match args.command.as_str() {
         "decode" => decode(&stdin_text()?),
+        "resume" => resume(&stdin_text()?),
         "demo" => encode(&demo(), None),
         _ => {
             let input = parse_state_json(&stdin_text()?)?;

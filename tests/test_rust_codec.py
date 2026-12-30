@@ -103,7 +103,11 @@ class RustCodecParityTests(unittest.TestCase):
             ({"serotonin": 100, "adrenaline": True}, "💧"),
             ({"ne": 280, "adrenaline": 1}, "⚡⚡"),
             ({"ne": 260, "cortisol": 7}, "⚡"),
-            ({"cortisol": 5, "sleep": 3}, "⇊"),
+            ({"cortisol": 5, "sleep": 3}, "☾"),
+            ({"cortisol": 8, "pressure": True, "sleep": 3}, "⇊"),
+            ({"cortisol": 8, "pressure": True, "serotonin": 100}, "💧"),
+            ({"cortisol": 8, "pressure": True, "ne": 260}, "⚡"),
+            ({"cortisol": 8, "pressure": True, "ne": 300}, "⚡⚡"),
             ({"sleep": 3, "da": 40}, "☾"),
             ({"da": 40, "task": 4}, "☀"),
             ({"task": 4, "intimacy": 4}, "⚙"),
@@ -115,14 +119,51 @@ class RustCodecParityTests(unittest.TestCase):
             with self.subTest(fields=fields):
                 self.assertEqual(self.encode(fields)["mark"][:-12], symbol)
 
+    def test_pressure_needs_context_and_survives_only_while_heavy(self):
+        previous = None
+        for cor, heavy, symbol in (
+            (4.74, False, "♕"), (4.75, False, "♕"), (9, "true", "♕"), (9, 1, "♕"),
+            (7.74, True, "♕"), (7.75, True, "⇊"), (7.74, True, "⇊"), (7.76, True, "⇊"),
+            (6.25, True, "⇊"), (6.24, True, "♕"), (6.26, True, "♕"), (8, True, "⇊"),
+            (8, False, "♕"), (7, True, "♕"),
+        ):
+            record = self.encode({"social": 4, "cortisol": cor, "pressure": heavy,
+                                  "previous_mark": previous})
+            self.assertEqual(record["mark"][:-12], symbol)
+            recovered = self.outputs(["resume"], "( •ᴗ• ) " + record["mark"] + "\n正文")
+            previous = recovered.pop("previous_mark")
+            self.assertEqual(previous, record["mark"])
+            self.assertEqual(recovered, record["decoded"])
+        onset = self.encode({"cortisol": 8, "pressure": True})
+        ordinary = self.encode({"cortisol": 8})
+        self.assertEqual(onset["decoded"], ordinary["decoded"])
+        self.assertEqual(ordinary["mark"][:-12], "❖")
+        mark = onset["mark"]
+        for bad in (None, mark[:-1], mark + "\ufe00", "引用 " + mark,
+                    "⇊" + selectors(DEMO_HEX), mark[:-1] + "\ufe01", ordinary["mark"]):
+            result = self.encode({"cortisol": 7, "task": 4, "pressure": True, "previous_mark": bad})
+            self.assertEqual(result["mark"][:-12], "⚙")
+
+    def test_resume_keeps_the_header_separate_from_quotes_and_corruption(self):
+        first = "♕" + selectors(DEMO_HEX)
+        quote = self.encode({"task": 5})["mark"]
+        message = f"(｡•ᴗ•｡) {first}\r\n> {quote}"
+        self.assertEqual(self.outputs(["resume"], message)["previous_mark"], first)
+        self.assertEqual(self.outputs(["decode"], message)["task"], 5)
+        for invalid in ("", "正文", "> " + first, "引用 " + first, first[:-1],
+                        first + " " + quote, first + "\ufe00", first[:-1] + "\ufe01"):
+            self.rejects(["resume"], invalid + "\n" + quote)
+
     def test_overdrive_requires_reason_and_cross_decodes(self):
         for need, symbol in (("sleep", "☾🚨"), ("intimacy", "💕"), ("food", "🍽"),
                              ("explore", "🧭"), ("social", "♕✦"), ("task", "⚙⇈")):
             with self.subTest(need=need):
-                record = self.encode({need: 7}, "--overdrive", need, "--reason", "  テスト ✓  ")
+                record = self.encode({need: 7, "cortisol": 9, "pressure": True},
+                                     "--overdrive", need, "--reason", "  テスト ✓  ")
                 self.assertEqual(record["overdrive_reason"], "テスト ✓")
                 self.assertEqual(record["mark"][:-12], symbol)
                 self.assertEqual(self.outputs(["decode"], record["mark"]), record["decoded"])
+                self.assertEqual(self.outputs(["resume"], record["mark"])["previous_mark"], record["mark"])
                 self.assertEqual(record["decoded"]["_codec"]["overdrive"], "unverified")
 
     def test_legacy_levels_migrate_to_extended_marks(self):
@@ -131,6 +172,7 @@ class RustCodecParityTests(unittest.TestCase):
         for wire_hex, oxy in LEGACY_VECTORS:
             with self.subTest(wire_hex=wire_hex):
                 decoded = self.outputs(["decode"], f"旧印 {cover}{selectors(wire_hex)}\n")
+                self.assertEqual(self.outputs(["resume"], cover + selectors(wire_hex))["_codec"], decoded["_codec"])
                 self.assertIs(decoded["_codec"]["legacy"], True)
                 self.assertEqual(decoded["oxytocin"], oxy)
                 migrated = self.encode(decoded)["decoded"]

@@ -14,6 +14,18 @@ spec.loader.exec_module(codec)
 
 
 class PluginCodecTests(unittest.TestCase):
+    def test_dsh_and_codex_use_the_same_codec(self):
+        dsh = SOURCE.parents[5] / "dsh/skills/keyin/scripts/codec.py"
+        self.assertEqual(SOURCE.read_bytes(), dsh.read_bytes())
+
+    def test_high_cortisol_alone_does_not_mask_everyday_states(self):
+        for change, symbol in (({"social": 4}, "♕"), ({"social": 3}, "♪"),
+                               ({"task": 5}, "⚙"), ({"sleep": 3}, "☾")):
+            for cor in (4.74, 4.75, 5.25, 7.75, 9):
+                mark, _ = codec.encode_mark({**codec.DEFAULT, **change, "cortisol": cor})
+                self.assertEqual(mark[:-12], symbol)
+                self.assertEqual(codec.resume(mark)["cortisol"], codec.read_mark(mark)["cortisol"])
+
     def test_legacy_mark_accepts_reordered_combining_marks(self):
         raw, _ = codec.pack(codec.DEFAULT)
         legacy = codec.LEGACY_SKELETON + "".join(codec.vs_for(b) for b in raw)
