@@ -8,9 +8,9 @@ Keyin 不是好感度游戏，也不是待办追踪器。它通过**模拟内分
 
 技能名为 `keyin`。壳印沿用 Keyin v3 的 12 字节（96 位）格式，可以读回旧印记。
 
-> 独立编解码工具为 **keyin-codec 0.1.1**，有状态的 Python 参考引擎仍为 **0.1.0-rc1**。自动任务能否静默取决于宿主，详见下方验证清单。
+> 独立编解码工具为 **keyin-codec 0.1.2**，有状态的 Python 参考引擎仍为 **0.1.0-rc1**。自动任务能否静默取决于宿主，详见下方验证清单。
 
-Codex 和 DSH 插件 **0.2.4** 只在 Agent 自身明确重压且状态相符时显示 ⇊。跨轮接续用 `resume` 读同一会话里自己的正式回复首行，查看旧印仍用 `decode`。请同时升级编解码器，或用插件内的 Python 脚本。详见[输入与输出](rust-codec/README.md#输入和输出)。
+Codex 和 DSH 插件 **0.2.5** 只在 Agent 自身明确重压且状态相符时显示 ⇊。跨轮接续用 `resume` 读同一会话里自己的正式回复首行，查看旧印仍用 `decode`。请同时升级编解码器，或用插件内的 Python 脚本。详见[输入与输出](rust-codec/README.md#输入和输出)。
 
 ## Rust 小工具
 
@@ -89,7 +89,7 @@ python keyin/scripts/keyin.py tick --state ./local-private/keyin-state.json --ru
 完整说明在 [`keyin/references/PROTOCOL_V3.md`](keyin/references/PROTOCOL_V3.md)。`keyin.py` 的行为状态演化只是**公开示范策略**，不是原私人任务全部互动习惯的逐项复制；未来可将策略作为配置模块独立优化，避免改变 v3 线格式。
 
 
-## DSH 适配版（dsh-plugin-keyin 0.2.4）
+## DSH 适配版（dsh-plugin-keyin 0.2.5）
 
 仓库新增 [`dsh/`](dsh/)：DeepSeek Harness 版——每轮规则注册为常驻系统提示段、内置技能副本、状态灯封面、三语展开触发词，并允许用户要求调节数值。安装与差异见 [`dsh/README.md`](dsh/README.md)。
 

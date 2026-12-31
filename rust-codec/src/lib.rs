@@ -447,8 +447,24 @@ pub fn resume(text: &str) -> Result<Value> {
         .next_back()
         .ok_or("missing Keyin header")?;
     let face = header[..header.len() - mark.len()].trim();
-    if face.starts_with(char::is_alphanumeric)
-        || face.starts_with(['>', '》', '\u{60}', '「', '“', '"', '\''])
+    // Match the entire prefix so "> T_T" and ">T_T" remain quotes.
+    let paired_eyes = face
+        .split_once('_')
+        .is_some_and(|(left, right)| left == right && left.chars().count() == 1);
+    // Letter-like arms and eyes are valid only as part of a complete face.
+    let known_face = matches!(
+        face,
+        "ヽ(≧▽≦)ﾉ"
+            | "٩(ˊᗜˋ*)و"
+            | "ᕙ( •̀ ᗜ •́ )ᕗ"
+            | "T^T"
+            | "ಠ‿ಠ"
+            | "o_O"
+            | "QwQ"
+    );
+    if (face.starts_with(char::is_alphanumeric) && !(paired_eyes || known_face))
+        || (face.starts_with('>') && face != ">_<")
+        || face.starts_with(['》', '\u{60}', '「', '“', '"', '\''])
         || face.chars().filter(|&c| from_selector(c).is_some()).count() >= 12
     {
         return Err("not a Keyin header".into());
@@ -502,6 +518,41 @@ pub fn decode(text: &str) -> Result<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn resume_accepts_whole_faces_but_not_quotes() {
+        let record = encode(&demo(), None).unwrap();
+        let mark = record["mark"].as_str().unwrap();
+        for face in [
+            "T_T",
+            "ಠ_ಠ",
+            ">_<",
+            "Q_Q",
+            "ヽ(≧▽≦)ﾉ",
+            "٩(ˊᗜˋ*)و",
+            "ᕙ( •̀ ᗜ •́ )ᕗ",
+            "T^T",
+            "ಠ‿ಠ",
+            "o_O",
+            "QwQ",
+        ] {
+            let state = resume(&format!("{face} {mark}")).unwrap();
+            assert_eq!(state["previous_mark"], mark);
+        }
+        for prefix in [
+            ">",
+            "> T_T",
+            ">T_T",
+            ">_< text",
+            ">ヽ(≧▽≦)ﾉ",
+            "ヽ(≧▽≦)ﾉ 引用",
+            "QwQx",
+            "引用",
+            "a_b",
+        ] {
+            assert!(resume(&format!("{prefix} {mark}\n{mark}")).is_err());
+        }
+    }
 
     #[test]
     fn decimal_strings_preserve_half_steps() {

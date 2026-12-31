@@ -97,7 +97,7 @@ fn main() -> ExitCode {
     let args = match arguments() {
         Ok(Some(args)) => args,
         Ok(None) => {
-            println!("{USAGE}");
+            println!("keyin-codec {}\n{USAGE}", env!("CARGO_PKG_VERSION"));
             return ExitCode::SUCCESS;
         }
         Err(e) => {

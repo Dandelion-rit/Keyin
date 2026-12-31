@@ -300,10 +300,17 @@ def read_mark(text: str, *, isolated: bool = False) -> dict:
 def resume(text: str) -> dict:
     """Read one trusted final reply's header only. The caller selects the author/thread."""
     header = text.partition("\n")[0].strip()
-    if not header or header[0].isalnum() or header.startswith((">", "》", "\x60", "「", "“", '"', "'")):
+    mark = header.rsplit(maxsplit=1)[-1] if header else ""
+    face = header.removesuffix(mark).rstrip()
+    # Match the entire prefix so "> T_T" and ">T_T" remain quotes.
+    paired_eyes = len(face) == 3 and face[1] == "_" and face[0] == face[2]
+    # Letter-like arms and eyes are valid only as part of a complete face.
+    known_face = face in ("ヽ(≧▽≦)ﾉ", "٩(ˊᗜˋ*)و", "ᕙ( •̀ ᗜ •́ )ᕗ", "T^T", "ಠ‿ಠ", "o_O", "QwQ")
+    if (not mark or (face[:1].isalnum() and not (paired_eyes or known_face))
+            or (face.startswith(">") and face != ">_<")
+            or face.startswith(("》", "\x60", "「", "“", '"', "'"))):
         raise ValueError("missing or quoted Keyin header")
-    mark = header.split()[-1]
-    if sum(from_vs(c) is not None for c in header[:-len(mark)]) >= 12:
+    if sum(from_vs(c) is not None for c in face) >= 12:
         raise ValueError("ambiguous Keyin header")
     return {**read_mark(mark, isolated=True), "previous_mark": mark}
 

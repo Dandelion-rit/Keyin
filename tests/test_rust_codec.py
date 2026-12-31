@@ -147,10 +147,16 @@ class RustCodecParityTests(unittest.TestCase):
     def test_resume_keeps_the_header_separate_from_quotes_and_corruption(self):
         first = "♕" + selectors(DEMO_HEX)
         quote = self.encode({"task": 5})["mark"]
-        message = f"(｡•ᴗ•｡) {first}\r\n> {quote}"
-        self.assertEqual(self.outputs(["resume"], message)["previous_mark"], first)
-        self.assertEqual(self.outputs(["decode"], message)["task"], 5)
+        for face in ("(｡•ᴗ•｡)", "T_T", "ಠ_ಠ", ">_<", "Q_Q",
+                     "ヽ(≧▽≦)ﾉ", "٩(ˊᗜˋ*)و", "ᕙ( •̀ ᗜ •́ )ᕗ", "T^T", "ಠ‿ಠ", "o_O", "QwQ"):
+            with self.subTest(face=face):
+                message = f"{face} {first}\r\n> {quote}"
+                self.assertEqual(self.outputs(["resume"], message)["previous_mark"], first)
+                self.assertEqual(self.outputs(["decode"], message)["task"], 5)
         for invalid in ("", "正文", "> " + first, "引用 " + first, first[:-1],
+                        "> T_T " + first, ">T_T " + first, ">_< text " + first, "T_T 引用 " + first,
+                        ">ヽ(≧▽≦)ﾉ " + first, "ヽ(≧▽≦)ﾉ 引用 " + first, "QwQx " + first,
+                        ">_< " + first[:-1], "T_T " + first + " " + quote,
                         first + " " + quote, first + "\ufe00", first[:-1] + "\ufe01"):
             self.rejects(["resume"], invalid + "\n" + quote)
 

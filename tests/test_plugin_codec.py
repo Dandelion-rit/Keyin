@@ -18,6 +18,20 @@ class PluginCodecTests(unittest.TestCase):
         dsh = SOURCE.parents[5] / "dsh/skills/keyin/scripts/codec.py"
         self.assertEqual(SOURCE.read_bytes(), dsh.read_bytes())
 
+    def test_resume_requires_a_whole_face_for_quote_like_prefixes(self):
+        mark, _ = codec.encode_mark(dict(codec.DEFAULT, pressure=True, cortisol=8))
+        old, _ = codec.encode_mark(codec.DEFAULT)
+        expected = {**codec.read_mark(mark), "previous_mark": mark}
+        for face in ("T_T", "ಠ_ಠ", ">_<", "Q_Q",
+                     "ヽ(≧▽≦)ﾉ", "٩(ˊᗜˋ*)و", "ᕙ( •̀ ᗜ •́ )ᕗ", "T^T", "ಠ‿ಠ", "o_O", "QwQ", "( •ᴗ• )"):
+            with self.subTest(face=face):
+                self.assertEqual(codec.resume(f"{face} {mark}\r\n> {old}"), expected)
+        for prefix in (">", "> T_T", ">T_T", ">_< text",
+                       ">ヽ(≧▽≦)ﾉ", "ヽ(≧▽≦)ﾉ 引用", "QwQx", "T_T 引用", "引用", "a_b",
+                       "》", "`", "「", "“", '"', "'"):
+            with self.subTest(prefix=prefix), self.assertRaises(ValueError):
+                codec.resume(f"{prefix} {mark}\n{old}")
+
     def test_high_cortisol_alone_does_not_mask_everyday_states(self):
         for change, symbol in (({"social": 4}, "♕"), ({"social": 3}, "♪"),
                                ({"task": 5}, "⚙"), ({"sleep": 3}, "☾")):
