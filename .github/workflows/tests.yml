@@ -28,3 +28,5 @@ jobs:
       - run: cargo test --locked --manifest-path rust-codec/Cargo.toml
       - run: cargo build --release --locked --manifest-path rust-codec/Cargo.toml
       - run: python tests/test_rust_codec.py
+      - if: runner.os == 'Windows'
+        run: python tests/test_antigravity.py

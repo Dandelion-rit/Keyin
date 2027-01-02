@@ -91,6 +91,12 @@ python keyin/scripts/keyin.py tick --state ./local-private/keyin-state.json --ru
 完整说明在 [`keyin/references/PROTOCOL_V3.md`](keyin/references/PROTOCOL_V3.md)。`keyin.py` 的行为状态演化只是**公开示范策略**，不是原私人任务全部互动习惯的逐项复制；未来可将策略作为配置模块独立优化，避免改变 v3 线格式。
 
 
+## Antigravity 原生插件
+
+安装 [antigravity/](antigravity/README.md) 目录。钩子只在 `PreInvocation` 的调用编号为 0 时注入规则。Windows 使用系统 PowerShell，macOS 和 Linux 使用 Python 3.10+。小时模式默认关闭。
+
+Codex、DSH 和 Antigravity 都要求壳印首行后空一行，让正文在 Markdown 中另起一段。`resume` 仍只读首行。
+
 ## DSH 适配版（dsh-plugin-keyin 0.2.6）
 
 仓库新增 [`dsh/`](dsh/)：DeepSeek Harness 版——每轮规则注册为常驻系统提示段、内置技能副本、状态灯封面、三语展开触发词，并允许用户要求调节数值。安装与差异见 [`dsh/README.md`](dsh/README.md)。
@@ -117,4 +123,4 @@ python keyin/scripts/keyin.py tick --state ./local-private/keyin-state.json --ru
 
 ## License
 
-Keyin 及其 Codex、DSH 组件采用 [MIT 许可证](LICENSE)。下载包内附第三方依赖的许可声明。
+Keyin 及其 Codex、DSH 和 Antigravity 组件采用 [MIT 许可证](LICENSE)。下载包内附第三方依赖的许可声明。

@@ -1,0 +1,11 @@
+{
+  "keyin-turn": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "python3 -I -B ./hooks/context.py",
+        "timeout": 5
+      }
+    ]
+  }
+}

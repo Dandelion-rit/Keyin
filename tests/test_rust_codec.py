@@ -37,9 +37,10 @@ def rust_binary():
 
 
 def invoke(command, args, body=""):
+    # Text mode on Windows would turn the CRLF regression inputs into CRCRLF.
     return subprocess.run(
-        [*command, *args], input=body, capture_output=True,
-        encoding="utf-8", timeout=20, check=False,
+        [*command, *args], input=body.encode("utf-8"), capture_output=True,
+        timeout=20, check=False,
     )
 
 
@@ -69,7 +70,7 @@ class RustCodecParityTests(unittest.TestCase):
         for cli in (PYTHON_CLI, self.rust_cli):
             result = invoke(cli, args, body)
             self.assertNotEqual(result.returncode, 0, f"{cli[0]} unexpectedly accepted {args}")
-            self.assertEqual(result.stdout, "")
+            self.assertEqual(result.stdout, b"")
             self.assertTrue(result.stderr.strip())
 
     def encode(self, fields, *flags):
@@ -182,6 +183,9 @@ class RustCodecParityTests(unittest.TestCase):
     def test_resume_keeps_the_header_separate_from_quotes_and_corruption(self):
         first = "♕" + selectors(DEMO_HEX)
         quote = self.encode({"task": 5})["mark"]
+        for separator in ("\n\n", "\r\n\r\n"):
+            reply = f"ヽ(≧▽≦)ﾉ {first}{separator}正文\n> {quote}"
+            self.assertEqual(self.outputs(["resume"], reply)["previous_mark"], first)
         for face in ("(｡•ᴗ•｡)", "T_T", "ಠ_ಠ", ">_<", "Q_Q",
                      "ヽ(≧▽≦)ﾉ", "٩(ˊᗜˋ*)و", "ᕙ( •̀ ᗜ •́ )ᕗ", "T^T", "ಠ‿ಠ", "o_O", "QwQ"):
             with self.subTest(face=face):
