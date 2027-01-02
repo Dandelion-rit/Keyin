@@ -119,6 +119,41 @@ class RustCodecParityTests(unittest.TestCase):
             with self.subTest(fields=fields):
                 self.assertEqual(self.encode(fields)["mark"][:-12], symbol)
 
+    def test_active_chat_boundary_and_sleep_recovery(self):
+        # Golden payloads from 0.1.2, including the former moon at MEL 0.040.
+        chat = dict(da=56, ne=200, serotonin=200, cortisol=3, oxytocin=12.4,
+                    food=4, sleep=1, explore=4, social=6, task=1, intimacy=5, heart_rate=78)
+        low, high = "e14506dd0cc6cd08154a645d", "e14506e10cc6cd08154a647d"
+        previous = "☾" + selectors(high)
+        for mel, expected in ((0.03749, low), (0.03750, high), (0.04, high),
+                              (0.03749, low), (0.03751, high)):
+            restored = self.outputs(["resume"], "( •ᴗ• ) " + previous)
+            self.assertEqual(restored["previous_mark"], previous)
+            state = {**restored, **chat, "melatonin": mel}
+            previous = self.encode(state)["mark"]
+            self.assertEqual(previous, "☀" + selectors(expected))
+        for sleep, mel, symbol in ((3, 0.04, "☀"), (4, 0.05, "☾"),
+                                   (5, 0.01, "☾"), (1, 0.075, "☀")):
+            row = self.encode(dict(chat, sleep=sleep, melatonin=mel, previous_mark=previous))
+            previous = row["mark"]
+            self.assertEqual(previous[:-12], symbol)
+
+    def test_sleep_boundaries_and_priority(self):
+        for mel in (0.03749, 0.0375, 0.04):
+            for fields, symbol in (({"ne": 140}, "✿"), ({"task": 5}, "⚙"),
+                                   ({"sleep": 3, "ne": 230, "explore": 4}, "❖"),
+                                   ({"sleep": 3, "heart_rate": 78, "task": 4}, "⚙"),
+                                   ({"sleep": 3, "ne": 220, "da": 40}, "☾")):
+                self.assertEqual(self.encode(dict(fields, melatonin=mel))["mark"][:-12], symbol)
+        for fields, symbol in (({"sleep": 2, "ne": 200, "melatonin": 0.04749}, "✿"),
+                               ({"sleep": 2, "ne": 200, "melatonin": 0.04750}, "☾"),
+                               ({"sleep": 3, "melatonin": 0.01749}, "❖"),
+                               ({"sleep": 3, "melatonin": 0.01750}, "☾"),
+                               ({"serotonin": 100}, "💧"), ({"adrenaline": 1}, "⚡"),
+                               ({"pressure": True, "cortisol": 8}, "⇊"), ({"ne": 300}, "⚡⚡")):
+            row = self.encode({"sleep": 6, "melatonin": 0.075, **fields})
+            self.assertEqual(row["mark"][:-12], symbol)
+
     def test_pressure_needs_context_and_survives_only_while_heavy(self):
         previous = None
         for cor, heavy, symbol in (

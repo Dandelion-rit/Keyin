@@ -294,6 +294,28 @@ impl State {
         Ok((state, legacy, checksum))
     }
 
+    // Mirror codec.py's display-only decision on the same quantized values.
+    fn is_sleepy(&self) -> bool {
+        let [_, sleep, explore, social, task, _] = self.needs;
+        if sleep <= 1 || sleep >= 5 {
+            return sleep >= 5;
+        }
+        let [da, ne, _, _] = self.hormones;
+        let hr = self.vitals[0]; // 40 + 2 * code
+        let engaged = task.max(social).max(explore) >= 4;
+        let active = [da >= 20, ne >= 23, hr >= 19, engaged]
+            .into_iter()
+            .filter(|&signal| signal)
+            .count()
+            >= 2;
+        // MEL codes 4 and 10 correspond to 0.020 and 0.050.
+        match sleep {
+            2 => self.mel >= 10 && da <= 16 && ne <= 20 && hr <= 15 && !engaged,
+            3 => self.mel >= 4 && !active,
+            _ => self.mel >= 10 || !active, // sleep == 4
+        }
+    }
+
     fn cover(&self, context: &Value) -> &'static str {
         let [food, sleep, explore, social, task, intimacy] = self.needs;
         // Compare normalized wire codes; each threshold is exactly representable.
@@ -332,7 +354,7 @@ impl State {
         {
             return "⇊";
         }
-        if self.mel >= 8 || sleep >= 3 {
+        if self.is_sleepy() {
             return "☾";
         }
         if da >= 20 {
@@ -518,6 +540,28 @@ pub fn decode(text: &str) -> Result<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn former_mel_boundary_never_changes_an_ordinary_cover() {
+        let mut state = State::parse(&demo(), None).unwrap();
+        for da in [16, 17, 19, 20] {
+            for ne in [20, 21, 22, 23] {
+                for hr in [15, 16, 18, 19] {
+                    for task in [3, 4] {
+                        for sleep in 0..=6 {
+                            state.hormones = [da, ne, 40, 6];
+                            state.vitals[0] = hr;
+                            state.needs = [1, sleep, 2, 2, task, 1];
+                            state.mel = 7;
+                            let cover = state.cover(&Value::Null);
+                            state.mel = 8;
+                            assert_eq!(state.cover(&Value::Null), cover);
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn resume_accepts_whole_faces_but_not_quotes() {

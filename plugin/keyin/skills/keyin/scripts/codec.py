@@ -21,7 +21,7 @@ BASE_COVERS = {
     "\u2655": "warm",      # ♕ close / pleased
     "\u2756": "ordinary",  # ❖ ordinary / curious
     "\u266A": "light",     # ♪ light / humming
-    "\u263E": "sleepy",    # ☾ sleepy / quiet
+    "\u263E": "sleepy",    # ☾ sleepy
     "\u2600": "bright",    # ☀ energetic
     "\U0001F4A7": "sad",   # 💧 sad / crying (tear drop, not a face)
     "\u273F": "calm",      # ✿ calm
@@ -212,6 +212,24 @@ def was_under_pressure(mark: object) -> bool:
         return False
 
 
+def is_sleepy(v: dict) -> bool:
+    """Choose a cover from quantized values. Never feed it back into the state."""
+    sleep = v["sleep"]
+    if sleep <= 1 or sleep >= 5:
+        return sleep >= 5
+
+    da, ne, hr = v["da"], v["ne"], v["heart_rate"]
+    engaged = max(v["task"], v["social"], v["explore"]) >= 4
+    # Count simultaneous activities once. One high reading needn't mean wide awake.
+    active = sum((da >= 40, ne >= 230, hr >= 78, engaged)) >= 2
+    mel = v["melatonin"]
+    if sleep == 2:
+        return mel >= 0.050 and da <= 32 and ne <= 200 and hr <= 70 and not engaged
+    if sleep == 3:
+        return mel >= 0.020 and not active
+    return mel >= 0.050 or not active  # sleep == 4
+
+
 def pick_base(v: dict, *, pressure=False, previous_mark=None) -> str:
     """Pressure is a current, agent-specific judgement, never a wire field."""
     if float(v["serotonin"]) <= 100:
@@ -220,7 +238,7 @@ def pick_base(v: dict, *, pressure=False, previous_mark=None) -> str:
         return "\u26A1"  # ⚡ tense / rushed
     if pressure is True and v["cortisol"] >= (6.5 if was_under_pressure(previous_mark) else 8.0):
         return "\u21CA"  # ⇊ under pressure
-    if float(v["melatonin"]) >= 0.04 or int(v["sleep"]) >= 3:
+    if is_sleepy(v):
         return "\u263E"  # ☾ sleepy
     if float(v["da"]) >= 40:
         return "\u2600"  # ☀ bright

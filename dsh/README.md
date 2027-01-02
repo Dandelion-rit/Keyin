@@ -9,7 +9,7 @@ Keyin / 壳印 的 **DSH 适配版**（基于上游 0.1.7，作者 **Dandelion-r
    不复制也能用——插件优先读用户目录，读不到时回退到包内 `skills/keyin/SKILL.md`。
 3. 重新加载 profile 后生效。
 
-**从旧版升级**　已有 `~/.dsh/skills/keyin/` 时，记得同步该目录的 `SKILL.md` 和 `scripts/codec.py`，保留自己的定制。使用 Rust 命令时请升级至 0.1.2 或更高版本，旧版用随包 Python 脚本。
+**从旧版升级**　已有 `~/.dsh/skills/keyin/` 时，记得同步该目录的 `SKILL.md` 和 `scripts/codec.py`，保留自己的定制。使用 Rust 命令时请升级至 0.1.3 或更高版本，旧版用随包 Python 脚本。0.2.6 结合睡眠欲、MEL 和活动状态选择 ☾，不改变 v3 载荷。
 
 ## 分享给别人
 

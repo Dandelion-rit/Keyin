@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-keyin",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "private": true,
   "description": "Keyin / 壳印: DSH adaptation with a built-in skill and per-turn state rules.",
   "author": "Dandelion-rit",
