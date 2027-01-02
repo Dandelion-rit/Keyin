@@ -1,5 +1,11 @@
 # Changelog
 
+## Keyin 0.2.7 · Codex、DSH 与 Antigravity
+
+- 新增 [Antigravity 原生插件](antigravity/README.md)。仅在 PreInvocation 首次调用时注入规则，支持 Windows PowerShell 和 macOS / Linux 上的 Python 3.10+。
+- 三端都要求壳印首行后空一行，避免 Markdown 把正文并入首段。接续仍只读取首行，兼容 LF 和 CRLF。
+- 沿用 keyin-codec 0.1.3、v3 的 12 字节载荷和已有选灯逻辑。
+
 ## keyin-codec 0.1.3 · Codex 与 DSH 插件 0.2.6
 
 - ☾ 综合睡眠欲、MEL 和活动状态判断。修复 MEL 在 0.03750 量化进位时，清醒的聊天、专注与安静状态被月亮盖住的问题。
