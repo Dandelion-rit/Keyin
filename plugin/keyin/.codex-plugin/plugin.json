@@ -1,6 +1,6 @@
 {
   "name": "keyin",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "description": "简短背景规则与96位壳印编解码，接入Codex每轮触发和可选小时行动机会。",
   "author": {
     "name": "Dandelion-rit"

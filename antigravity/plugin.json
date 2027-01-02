@@ -1,0 +1,9 @@
+{
+  "name": "keyin",
+  "displayName": "Keyin / 壳印",
+  "description": "简短背景规则与96位壳印编解码，通过 Antigravity PreInvocation 钩子每轮触发。",
+  "version": "0.2.7",
+  "author": {
+    "name": "Dandelion-rit"
+  }
+}

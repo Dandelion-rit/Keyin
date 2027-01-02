@@ -10,13 +10,13 @@ Keyin 不是好感度游戏，也不是待办追踪器。它通过**模拟内分
 
 > 独立编解码工具为 **keyin-codec 0.1.3**，有状态的 Python 参考引擎仍为 **0.1.0-rc1**。自动任务能否静默取决于宿主，详见下方验证清单。
 
-Codex 和 DSH 插件 **0.2.6** 结合睡眠欲、MEL 和活动状态判断困倦。聊天正起劲时，MEL 从 0.035 变到 0.040 不会让 ☀ 变成 ☾。只有 Agent 自身明确重压且状态相符时才显示 ⇊。请配套使用 0.1.3 或更新的编解码器，或用插件内的 Python 脚本。详见[选灯规则](rust-codec/README.md#困倦灯)。
+Codex、DSH 和 Antigravity 插件 **0.2.7** 结合睡眠欲、MEL 和活动状态判断困倦。聊天正起劲时，MEL 从 0.035 变到 0.040 不会让 ☀ 变成 ☾。只有 Agent 自身明确重压且状态相符时才显示 ⇊。请配套使用 0.1.3 或更新的编解码器，或用插件内的 Python 脚本。详见[选灯规则](rust-codec/README.md#困倦灯)。
 
 跨轮接续用 `resume` 读同一会话里自己的正式回复首行，查看旧印仍用 `decode`。
 
 ## Rust 小工具
 
-`keyin-codec` 是 Codex 与 DSH 共用的壳印编解码器，读写 UTF-8，沿用 v3 的 12 字节格式。Windows x64 用户可以从 [GitHub Releases](https://github.com/Dandelion-rit/Keyin/releases) 下载压缩包，核对随版本提供的 SHA-256 后解压，在该目录运行 `.\keyin-codec.exe demo`。要让插件也能找到它，请把可执行文件所在的目录加入用户 PATH，并重开宿主。
+`keyin-codec` 是 Codex、DSH 和 Antigravity 共用的壳印编解码器，读写 UTF-8，沿用 v3 的 12 字节格式。Windows x64 用户可以从 [GitHub Releases](https://github.com/Dandelion-rit/Keyin/releases) 下载压缩包，核对随版本提供的 SHA-256 后解压，在该目录运行 `.\keyin-codec.exe demo`。要让插件也能找到它，请把可执行文件所在的目录加入用户 PATH，并重开宿主。
 
 装有 Rust 的用户可以从本仓库根目录执行：
 
@@ -91,7 +91,13 @@ python keyin/scripts/keyin.py tick --state ./local-private/keyin-state.json --ru
 完整说明在 [`keyin/references/PROTOCOL_V3.md`](keyin/references/PROTOCOL_V3.md)。`keyin.py` 的行为状态演化只是**公开示范策略**，不是原私人任务全部互动习惯的逐项复制；未来可将策略作为配置模块独立优化，避免改变 v3 线格式。
 
 
-## DSH 适配版（dsh-plugin-keyin 0.2.6）
+## Antigravity 原生插件
+
+安装 [antigravity/](antigravity/README.md) 目录。钩子只在 `PreInvocation` 的调用编号为 0 时注入规则。Windows 使用系统 PowerShell，macOS 和 Linux 使用 Python 3.10+。小时模式默认关闭。
+
+Codex、DSH 和 Antigravity 都要求壳印首行后空一行，让正文在 Markdown 中另起一段。`resume` 仍只读首行。
+
+## DSH 适配版（dsh-plugin-keyin 0.2.7）
 
 仓库新增 [`dsh/`](dsh/)：DeepSeek Harness 版——每轮规则注册为常驻系统提示段、内置技能副本、状态灯封面、三语展开触发词，并允许用户要求调节数值。安装与差异见 [`dsh/README.md`](dsh/README.md)。
 
@@ -117,4 +123,4 @@ python keyin/scripts/keyin.py tick --state ./local-private/keyin-state.json --ru
 
 ## License
 
-Keyin 及其 Codex、DSH 组件采用 [MIT 许可证](LICENSE)。下载包内附第三方依赖的许可声明。
+Keyin 及其 Codex、DSH 和 Antigravity 组件采用 [MIT 许可证](LICENSE)。下载包内附第三方依赖的许可声明。
